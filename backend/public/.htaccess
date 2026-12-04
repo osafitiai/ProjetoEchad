@@ -1,0 +1,15 @@
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Preservar header Authorization em ambientes Apache/FastCGI (KingHost)
+  RewriteCond %{HTTP:Authorization} .
+  RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+  # Bloquear acesso direto a arquivos ocultos
+  RewriteRule (^|/)\. - [F]
+
+  # Encaminhar todas as rotas que não sejam arquivos/diretórios reais para o Front Controller
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^ index.php [QSA,L]
+</IfModule>
