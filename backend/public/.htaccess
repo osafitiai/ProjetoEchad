@@ -1,15 +1,24 @@
 <IfModule mod_rewrite.c>
-  RewriteEngine On
+    RewriteEngine On
 
-  # Preservar header Authorization em ambientes Apache/FastCGI (KingHost)
-  RewriteCond %{HTTP:Authorization} .
-  RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+    # Passa o header Authorization para o PHP (CGI/FastCGI na KingHost)
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
-  # Bloquear acesso direto a arquivos ocultos
-  RewriteRule (^|/)\. - [F]
+    # Bloqueia acesso direto a arquivos ocultos (.env, .htaccess, etc.)
+    RewriteRule "(^|/)\." - [F,L]
 
-  # Encaminhar todas as rotas que não sejam arquivos/diretórios reais para o Front Controller
-  RewriteCond %{REQUEST_FILENAME} !-f
-  RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteRule ^ index.php [QSA,L]
+    # Roteamento Front Controller para index.php
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ index.php [QSA,L]
+</IfModule>
+
+<FilesMatch "^\.env">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
 </IfModule>

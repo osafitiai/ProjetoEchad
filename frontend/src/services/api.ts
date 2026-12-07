@@ -1,28 +1,28 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL ?? '/api';
+import axios from 'axios';
 
-export async function apiRequest<T>(
-  endpoint: string,
-  options: RequestInit = {},
-): Promise<T> {
+const baseURL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
+
+export const api = axios.create({
+  baseURL,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+api.interceptors.request.use((config) => {
   const token = localStorage.getItem('echad_token');
-  const headers = new Headers(options.headers);
-
-  if (!headers.has('Content-Type') && options.body) {
-    headers.set('Content-Type', 'application/json');
-  }
   if (token) {
-    headers.set('Authorization', `Bearer ${token}`);
+    config.headers.Authorization = `Bearer ${token}`;
   }
+  return config;
+});
 
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    ...options,
-    headers,
-  });
-
-  if (!response.ok) {
-    const data = (await response.json().catch(() => null)) as { erro?: string } | null;
-    throw new Error(data?.erro ?? 'Erro ao comunicar com a API do Echad.');
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem('echad_token');
+    }
+    return Promise.reject(error);
   }
-
-  return (await response.json()) as T;
-}
+);

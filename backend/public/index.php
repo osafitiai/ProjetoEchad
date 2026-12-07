@@ -2,53 +2,323 @@
 
 declare(strict_types=1);
 
-use Dotenv\Dotenv;
-use Echad\Controllers\AuthController;
-use Echad\Controllers\CanvasController;
-use Echad\Controllers\DocsController;
-use Echad\Controllers\FinanceiroController;
-use Echad\Controllers\PlanejamentoController;
-use Echad\Controllers\RhController;
+use Echad\Core\AuthMiddleware;
+use Echad\Core\Database;
+use Echad\Modules\Admin\AdminUsersController;
+use Echad\Modules\Auth\AuthController;
+use Echad\Modules\Dashboard\DashboardController;
+use Echad\Modules\Docs\DocsController;
+use Echad\Modules\Finance\FinanceController;
+use Echad\Modules\HR\HrController;
+use Echad\Modules\Planning\PlanningController;
+use Echad\Modules\Search\SearchController;
 
-require_once __DIR__ . '/../vendor/autoload.php';
-
-$rootDir = dirname(__DIR__);
-if (file_exists($rootDir . '/.env')) {
-    Dotenv::createImmutable($rootDir)->safeLoad();
+// Autoloader PSR-4 (usa vendor/autoload.php se existir, senão resolve Echad\ -> src/)
+$vendorAutoload = __DIR__ . '/../vendor/autoload.php';
+if (is_file($vendorAutoload)) {
+    require_once $vendorAutoload;
+} else {
+    spl_autoload_register(static function (string $class): void {
+        $prefix = 'Echad\\';
+        if (!str_starts_with($class, $prefix)) {
+            return;
+        }
+        $relative = substr($class, strlen($prefix));
+        $file = __DIR__ . '/../src/' . str_replace('\\', '/', $relative) . '.php';
+        if (is_file($file)) {
+            require_once $file;
+        }
+    });
 }
 
-$allowedOrigin = $_ENV['CORS_ALLOWED_ORIGIN'] ?? '*';
-header('Content-Type: application/json; charset=utf-8');
-header('Access-Control-Allow-Origin: ' . $allowedOrigin);
-header('Access-Control-Allow-Headers: Content-Type, Authorization');
-header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
+// Carregador simples de .env
+$envFile = __DIR__ . '/../.env';
+if (is_file($envFile)) {
+    $lines = file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
+    foreach ($lines as $line) {
+        $trimmed = trim($line);
+        if ($trimmed === '' || str_starts_with($trimmed, '#') || !str_contains($trimmed, '=')) {
+            continue;
+        }
+        [$key, $value] = explode('=', $trimmed, 2);
+        $key = trim($key);
+        $value = trim($value, " \t\n\r\0\x0B\"'");
+        if ($key !== '' && getenv($key) === false) {
+            putenv("{$key}={$value}");
+            $_ENV[$key] = $value;
+        }
+    }
+}
 
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+// Headers padrão e CORS
+$allowedOrigin = $_ENV['CORS_ALLOWED_ORIGIN'] ?? getenv('CORS_ALLOWED_ORIGIN') ?: '*';
+header('Content-Type: application/json; charset=utf-8');
+header("Access-Control-Allow-Origin: {$allowedOrigin}");
+header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
+header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
     http_response_code(204);
     exit;
 }
 
-$uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
-$path = preg_replace('#^/api#', '', rtrim($uri, '/')) ?: '/';
-$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+// Tratamento global de erros e exceções em JSON
+set_error_handler(static function (int $severity, string $message, string $file, int $line): bool {
+    if (!(error_reporting() & $severity)) {
+        return false;
+    }
+    throw new ErrorException($message, 0, $severity, $file, $line);
+});
 
-try {
-    match ([$method, $path]) {
-        ['GET', '/'], ['GET', '/health'] => (static function (): void {
-            echo json_encode(['status' => 'ok', 'servico' => 'Echad API PHP'], JSON_UNESCAPED_UNICODE);
-        })(),
-        ['POST', '/auth/login'] => (new AuthController())->login(),
-        ['GET', '/rh/colaboradores'] => (new RhController())->listEmployees(),
-        ['GET', '/planejamento/tarefas'] => (new PlanejamentoController())->listTasks(),
-        ['GET', '/financeiro/lancamentos'] => (new FinanceiroController())->listEntries(),
-        ['GET', '/docs'] => (new DocsController())->listDocuments(),
-        ['GET', '/canvas'] => (new CanvasController())->listBoards(),
-        default => (static function (): void {
-            http_response_code(404);
-            echo json_encode(['erro' => 'Endpoint não encontrado.'], JSON_UNESCAPED_UNICODE);
-        })(),
-    };
-} catch (Throwable $e) {
-    http_response_code(500);
-    echo json_encode(['erro' => 'Erro interno no servidor.'], JSON_UNESCAPED_UNICODE);
+set_exception_handler(static function (Throwable $e): void {
+    $code = $e->getCode();
+    $status = ($code >= 400 && $code < 600) ? $code : 500;
+    http_response_code($status);
+
+    $isDev = (($_ENV['APP_ENV'] ?? getenv('APP_ENV') ?: 'production') === 'development');
+    echo json_encode([
+        'ok' => false,
+        'error' => $isDev ? $e->getMessage() : 'Erro interno do servidor.',
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+});
+
+// Roteador limpo
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+$uriPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+$path = '/' . trim($uriPath, '/');
+
+if ($method === 'GET' && $path === '/api/health') {
+    $pdo = Database::getConnection();
+    $version = (string) $pdo->query('SELECT VERSION()')->fetchColumn();
+
+    echo json_encode([
+        'ok' => true,
+        'status' => 'healthy',
+        'database' => [
+            'connected' => true,
+            'version' => $version,
+        ],
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
 }
+
+if ($method === 'POST' && $path === '/api/auth/login') {
+    (new AuthController())->login();
+    exit;
+}
+
+if ($method === 'GET' && $path === '/api/auth/me') {
+    $authUser = AuthMiddleware::requireAuth();
+    (new AuthController())->me($authUser);
+    exit;
+}
+
+// Módulo de Planejamento & Tarefas (protegido por JWT)
+if ($method === 'GET' && $path === '/api/workspaces') {
+    $authUser = AuthMiddleware::requireAuth();
+    (new PlanningController())->listWorkspaces($authUser);
+    exit;
+}
+
+if ($method === 'POST' && $path === '/api/workspaces') {
+    $authUser = AuthMiddleware::requireAuth();
+    (new PlanningController())->createWorkspace($authUser);
+    exit;
+}
+
+if ($method === 'GET' && preg_match('#^/api/workspaces/([^/]+)/boards$#', $path, $matches)) {
+    $authUser = AuthMiddleware::requireAuth();
+    (new PlanningController())->listBoards($authUser, $matches[1]);
+    exit;
+}
+
+if ($method === 'POST' && $path === '/api/boards') {
+    $authUser = AuthMiddleware::requireAuth();
+    (new PlanningController())->createBoard($authUser);
+    exit;
+}
+
+if ($method === 'GET' && preg_match('#^/api/boards/([^/]+)/tasks$#', $path, $matches)) {
+    $authUser = AuthMiddleware::requireAuth();
+    (new PlanningController())->listTasks($authUser, $matches[1]);
+    exit;
+}
+
+if ($method === 'POST' && $path === '/api/tasks') {
+    $authUser = AuthMiddleware::requireAuth();
+    (new PlanningController())->createTask($authUser);
+    exit;
+}
+
+if ($method === 'PATCH' && preg_match('#^/api/tasks/([^/]+)$#', $path, $matches)) {
+    $authUser = AuthMiddleware::requireAuth();
+    (new PlanningController())->updateTask($authUser, $matches[1]);
+    exit;
+}
+
+if ($method === 'DELETE' && preg_match('#^/api/tasks/([^/]+)$#', $path, $matches)) {
+    $authUser = AuthMiddleware::requireAuth();
+    (new PlanningController())->deleteTask($authUser, $matches[1]);
+    exit;
+}
+
+if ($method === 'GET' && $path === '/api/planning/lookups') {
+    $authUser = AuthMiddleware::requireAuth();
+    (new PlanningController())->lookups($authUser);
+    exit;
+}
+
+// Módulo Docs & Canvas (protegido por JWT)
+if ($method === 'GET' && preg_match('#^/api/workspaces/([^/]+)/documents$#', $path, $matches)) {
+    $authUser = AuthMiddleware::requireAuth();
+    (new DocsController())->listByWorkspace($authUser, $matches[1]);
+    exit;
+}
+
+if ($method === 'GET' && preg_match('#^/api/documents/files/([^/]+)/([^/]+)$#', $path, $matches)) {
+    $authUser = AuthMiddleware::requireAuth();
+    (new DocsController())->serveFile($authUser, $matches[1], $matches[2]);
+    exit;
+}
+
+if ($method === 'GET' && preg_match('#^/api/documents/([^/]+)$#', $path, $matches)) {
+    $authUser = AuthMiddleware::requireAuth();
+    (new DocsController())->show($authUser, $matches[1]);
+    exit;
+}
+
+if ($method === 'POST' && $path === '/api/documents/upload') {
+    $authUser = AuthMiddleware::requireAuth();
+    (new DocsController())->upload($authUser);
+    exit;
+}
+
+if ($method === 'POST' && $path === '/api/documents') {
+    $authUser = AuthMiddleware::requireAuth();
+    (new DocsController())->create($authUser);
+    exit;
+}
+
+if ($method === 'PUT' && preg_match('#^/api/documents/([^/]+)$#', $path, $matches)) {
+    $authUser = AuthMiddleware::requireAuth();
+    (new DocsController())->update($authUser, $matches[1]);
+    exit;
+}
+
+if ($method === 'DELETE' && preg_match('#^/api/documents/([^/]+)$#', $path, $matches)) {
+    $authUser = AuthMiddleware::requireAuth();
+    (new DocsController())->delete($authUser, $matches[1]);
+    exit;
+}
+
+// Módulo RH (protegido por JWT)
+if ($method === 'GET' && $path === '/api/hr/departments') {
+    (new HrController())->listDepartments(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && $path === '/api/hr/departments') {
+    (new HrController())->createDepartment(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'PUT' && preg_match('#^/api/hr/departments/([^/]+)$#', $path, $m)) {
+    (new HrController())->updateDepartment(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'DELETE' && preg_match('#^/api/hr/departments/([^/]+)$#', $path, $m)) {
+    (new HrController())->deleteDepartment(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+
+if ($method === 'GET' && $path === '/api/hr/employees') {
+    (new HrController())->listEmployees(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && $path === '/api/hr/employees') {
+    (new HrController())->createEmployee(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'PUT' && preg_match('#^/api/hr/employees/([^/]+)$#', $path, $m)) {
+    (new HrController())->updateEmployee(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'DELETE' && preg_match('#^/api/hr/employees/([^/]+)$#', $path, $m)) {
+    (new HrController())->deleteEmployee(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+
+if ($method === 'GET' && $path === '/api/hr/workload') {
+    (new HrController())->workload(AuthMiddleware::requireAuth());
+    exit;
+}
+
+if ($method === 'GET' && $path === '/api/hr/leaves') {
+    (new HrController())->listLeaves(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && $path === '/api/hr/leaves') {
+    (new HrController())->createLeave(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'PATCH' && preg_match('#^/api/hr/leaves/([^/]+)$#', $path, $m)) {
+    (new HrController())->updateLeaveStatus(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+
+// Módulo Financeiro (protegido por JWT)
+if ($method === 'GET' && $path === '/api/finance/entries') {
+    (new FinanceController())->listEntries(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && $path === '/api/finance/entries') {
+    (new FinanceController())->createEntry(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'PUT' && preg_match('#^/api/finance/entries/([^/]+)$#', $path, $m)) {
+    (new FinanceController())->updateEntry(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'DELETE' && preg_match('#^/api/finance/entries/([^/]+)$#', $path, $m)) {
+    (new FinanceController())->deleteEntry(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'GET' && $path === '/api/finance/budget-vs-actual') {
+    (new FinanceController())->budgetVsActual(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && preg_match('#^/api/finance/entries/from-task/([^/]+)$#', $path, $m)) {
+    (new FinanceController())->createFromTask(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+
+// Dashboard Executivo (protegido por JWT)
+if ($method === 'GET' && $path === '/api/dashboard/summary') {
+    (new DashboardController())->summary(AuthMiddleware::requireAuth());
+    exit;
+}
+
+// Busca Global Unificada (protegida por JWT)
+if ($method === 'GET' && $path === '/api/search') {
+    (new SearchController())->search(AuthMiddleware::requireAuth());
+    exit;
+}
+
+// Administração de Usuários (restrito a ADMIN)
+if ($method === 'GET' && $path === '/api/admin/users') {
+    (new AdminUsersController())->listUsers(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && $path === '/api/admin/users') {
+    (new AdminUsersController())->createUser(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'PATCH' && preg_match('#^/api/admin/users/([^/]+)$#', $path, $m)) {
+    (new AdminUsersController())->updateUser(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+
+http_response_code(404);
+echo json_encode([
+    'ok' => false,
+    'error' => 'Rota não encontrada.',
+], JSON_UNESCAPED_UNICODE);

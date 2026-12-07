@@ -1,60 +1,94 @@
-import { useState } from 'react';
-import { RhModule } from './modules/rh';
-import { PlanejamentoModule } from './modules/planejamento';
-import { FinanceiroModule } from './modules/financeiro';
-import { DocsModule } from './modules/docs';
-import { CanvasModule } from './modules/canvas';
+import { useEffect, useState } from 'react';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { LoginPage } from './pages/LoginPage';
+import { AppShell, NavSection } from './components/AppShell';
+import { CommandPalette } from './components/CommandPalette';
+import { BoardPage } from './modules/planning/BoardPage';
+import { DocsCanvasPage } from './modules/docs/DocsCanvasPage';
+import { HrPage } from './modules/hr/HrPage';
+import { FinancePage } from './modules/finance/FinancePage';
+import { AdminUsersPage } from './pages/AdminUsersPage';
+import { DashboardPage } from './pages/DashboardPage';
+import { Workspace } from './modules/planning/types';
+import { api } from './services/api';
 
-type TabKey = 'rh' | 'planejamento' | 'financeiro' | 'docs' | 'canvas';
+function AuthenticatedApp() {
+  const { user, loading } = useAuth();
+  const [activeSection, setActiveSection] = useState<NavSection>('planejamento');
+  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string>('');
+  const [searchOpen, setSearchOpen] = useState(false);
 
-const TABS: { key: TabKey; label: string }[] = [
-  { key: 'planejamento', label: 'Planejamento' },
-  { key: 'canvas', label: 'Quadros Visuais' },
-  { key: 'docs', label: 'Documentos' },
-  { key: 'rh', label: 'RH' },
-  { key: 'financeiro', label: 'Financeiro' },
-];
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
-export function App() {
-  const [activeTab, setActiveTab] = useState<TabKey>('planejamento');
+  useEffect(() => {
+    if (!user) return;
+    api.get<{ ok: boolean; data: Workspace[] }>('/workspaces').then((res) => {
+      const list = res.data.data || [];
+      setWorkspaces(list);
+      if (list.length > 0) {
+        setSelectedWorkspaceId((prev) => prev || list[0].id);
+      }
+    });
+  }, [user]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-300 flex items-center justify-center text-sm">
+        Carregando Projeto Echad...
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <LoginPage />;
+  }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="border-b border-slate-800 bg-slate-900/80 px-6 py-4">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-white">Echad</h1>
-            <p className="text-xs text-slate-400">
-              Gestão Visual, Documentação, Tarefas e Backoffice (KingHost Nativo)
-            </p>
-          </div>
-          <nav className="flex flex-wrap gap-2">
-            {TABS.map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => setActiveTab(tab.key)}
-                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
-                  activeTab === tab.key
-                    ? 'bg-indigo-600 text-white'
-                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </nav>
-        </div>
-      </header>
+    <AppShell
+      activeSection={activeSection}
+      onSelectSection={setActiveSection}
+      workspaces={workspaces}
+      selectedWorkspaceId={selectedWorkspaceId}
+      onSelectWorkspace={setSelectedWorkspaceId}
+      onOpenSearch={() => setSearchOpen(true)}
+    >
+      {activeSection === 'visao-geral' ? (
+        <DashboardPage onNavigate={setActiveSection} />
+      ) : activeSection === 'planejamento' ? (
+        <BoardPage workspaceId={selectedWorkspaceId} />
+      ) : activeSection === 'docs-canvas' ? (
+        <DocsCanvasPage workspaceId={selectedWorkspaceId} />
+      ) : activeSection === 'rh' ? (
+        <HrPage />
+      ) : activeSection === 'financeiro' ? (
+        <FinancePage />
+      ) : (
+        <AdminUsersPage />
+      )}
+      <CommandPalette
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        onNavigate={setActiveSection}
+      />
+    </AppShell>
+  );
+}
 
-      <main className="mx-auto max-w-6xl px-6 py-8">
-        {activeTab === 'planejamento' && <PlanejamentoModule />}
-        {activeTab === 'canvas' && <CanvasModule />}
-        {activeTab === 'docs' && <DocsModule />}
-        {activeTab === 'rh' && <RhModule />}
-        {activeTab === 'financeiro' && <FinanceiroModule />}
-      </main>
-    </div>
+export function App() {
+  return (
+    <AuthProvider>
+      <AuthenticatedApp />
+    </AuthProvider>
   );
 }
 
