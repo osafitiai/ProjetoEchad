@@ -10,6 +10,10 @@ use Echad\Modules\Dashboard\DashboardController;
 use Echad\Modules\Docs\DocsController;
 use Echad\Modules\Finance\FinanceController;
 use Echad\Modules\HR\HrController;
+use Echad\Modules\IT\Assets\AssetsController;
+use Echad\Modules\IT\CompaniesController;
+use Echad\Modules\IT\Contracts\ContractsController;
+use Echad\Modules\IT\Vault\VaultController;
 use Echad\Modules\Planning\PlanningController;
 use Echad\Modules\Search\SearchController;
 
@@ -314,6 +318,105 @@ if ($method === 'POST' && $path === '/api/admin/users') {
 }
 if ($method === 'PATCH' && preg_match('#^/api/admin/users/([^/]+)$#', $path, $m)) {
     (new AdminUsersController())->updateUser(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+
+// Pilar de TI — Empresas do Grupo e Cofre de Credenciais
+if ($method === 'GET' && $path === '/api/companies') {
+    (new CompaniesController())->list(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && $path === '/api/companies') {
+    (new CompaniesController())->create(AuthMiddleware::requireAuth());
+    exit;
+}
+
+if ($method === 'GET' && $path === '/api/it/credentials') {
+    (new VaultController())->list(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && $path === '/api/it/credentials') {
+    (new VaultController())->create(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'PUT' && preg_match('#^/api/it/credentials/([^/]+)$#', $path, $m)) {
+    (new VaultController())->update(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'POST' && preg_match('#^/api/it/credentials/([^/]+)/reveal$#', $path, $m)) {
+    (new VaultController())->reveal(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'GET' && preg_match('#^/api/it/credentials/([^/]+)/audit$#', $path, $m)) {
+    (new VaultController())->audit(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'POST' && preg_match('#^/api/it/credentials/([^/]+)/share$#', $path, $m)) {
+    (new VaultController())->share(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'GET' && preg_match('#^/api/it/shared-secret/([^/]+)$#', $path, $m)) {
+    (new VaultController())->consumeSharedSecret($m[1]);
+    exit;
+}
+
+// Pilar de TI — Inventário de Ativos
+if ($method === 'GET' && $path === '/api/it/assets/summary') {
+    (new AssetsController())->summary(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'GET' && $path === '/api/it/assets') {
+    (new AssetsController())->list(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && $path === '/api/it/assets') {
+    (new AssetsController())->create(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'PUT' && preg_match('#^/api/it/assets/([^/]+)$#', $path, $m)) {
+    (new AssetsController())->update(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'POST' && preg_match('#^/api/it/assets/([^/]+)/move$#', $path, $m)) {
+    (new AssetsController())->move(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'GET' && preg_match('#^/api/it/assets/([^/]+)/history$#', $path, $m)) {
+    (new AssetsController())->history(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'POST' && preg_match('#^/api/it/assets/([^/]+)/generate-term$#', $path, $m)) {
+    (new AssetsController())->generateTerm(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'PATCH' && preg_match('#^/api/it/assets/movements/([^/]+)/confirm-signature$#', $path, $m)) {
+    (new AssetsController())->confirmSignature(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+
+// Pilar de TI — Contratos e Recorrências
+if ($method === 'GET' && $path === '/api/it/contracts/summary') {
+    (new ContractsController())->summary(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'GET' && $path === '/api/it/contracts') {
+    (new ContractsController())->list(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && $path === '/api/it/contracts') {
+    (new ContractsController())->create(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'PUT' && preg_match('#^/api/it/contracts/([^/]+)$#', $path, $m)) {
+    (new ContractsController())->update(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'POST' && preg_match('#^/api/it/contracts/([^/]+)/generate-financial-forecast$#', $path, $m)) {
+    (new ContractsController())->generateFinancialForecast(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'POST' && preg_match('#^/api/it/contracts/([^/]+)/create-renewal-task$#', $path, $m)) {
+    (new ContractsController())->createRenewalTask(AuthMiddleware::requireAuth(), $m[1]);
     exit;
 }
 

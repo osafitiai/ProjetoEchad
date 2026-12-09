@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { CompanyProvider } from './contexts/CompanyContext';
 import { LoginPage } from './pages/LoginPage';
 import { AppShell, NavSection } from './components/AppShell';
 import { CommandPalette } from './components/CommandPalette';
@@ -7,6 +8,7 @@ import { BoardPage } from './modules/planning/BoardPage';
 import { DocsCanvasPage } from './modules/docs/DocsCanvasPage';
 import { HrPage } from './modules/hr/HrPage';
 import { FinancePage } from './modules/finance/FinancePage';
+import { ItHubPage } from './modules/it/ItHubPage';
 import { AdminUsersPage } from './pages/AdminUsersPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { Workspace } from './modules/planning/types';
@@ -72,6 +74,8 @@ function AuthenticatedApp() {
         <HrPage />
       ) : activeSection === 'financeiro' ? (
         <FinancePage />
+      ) : activeSection === 'ti' ? (
+        <ItHubPage />
       ) : (
         <AdminUsersPage />
       )}
@@ -87,7 +91,9 @@ function AuthenticatedApp() {
 export function App() {
   return (
     <AuthProvider>
-      <AuthenticatedApp />
+      <CompanyProvider>
+        <AuthenticatedApp />
+      </CompanyProvider>
     </AuthProvider>
   );
 }

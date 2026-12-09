@@ -9,9 +9,11 @@ import {
   ChevronRight,
   LogOut,
   Search,
+  Server,
   Settings,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { useCompany } from '../contexts/CompanyContext';
 import { Workspace } from '../modules/planning/types';
 
 export type NavSection =
@@ -20,6 +22,7 @@ export type NavSection =
   | 'docs-canvas'
   | 'rh'
   | 'financeiro'
+  | 'ti'
   | 'configuracoes';
 
 interface AppShellProps {
@@ -38,6 +41,7 @@ const MENU_ITEMS: { id: NavSection; label: string; icon: React.ComponentType<{ c
   { id: 'docs-canvas', label: 'Docs & Canvas', icon: FileText },
   { id: 'rh', label: 'RH', icon: Users },
   { id: 'financeiro', label: 'Financeiro', icon: Wallet },
+  { id: 'ti', label: 'Tecnologia (TI)', icon: Server },
 ];
 
 export function AppShell({
@@ -50,6 +54,7 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const { user, logout } = useAuth();
+  const { companies, selectedCompanyId, setSelectedCompanyId } = useCompany();
   const [collapsed, setCollapsed] = useState(false);
 
   return (
@@ -142,8 +147,21 @@ export function AppShell({
         <header className="h-16 px-6 border-b border-slate-800 bg-slate-900/50 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <h2 className="text-base font-semibold text-slate-100">
-              {MENU_ITEMS.find((m) => m.id === activeSection)?.label}
+              {MENU_ITEMS.find((m) => m.id === activeSection)?.label || 'Configurações'}
             </h2>
+            <select
+              value={selectedCompanyId}
+              onChange={(e) => setSelectedCompanyId(e.target.value)}
+              aria-label="Selecionar Empresa"
+              className="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            >
+              <option value="">Todas as Empresas - Consolidado</option>
+              {companies.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.trade_name}
+                </option>
+              ))}
+            </select>
             {workspaces.length > 0 && onSelectWorkspace && (
               <select
                 value={selectedWorkspaceId}
