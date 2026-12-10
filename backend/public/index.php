@@ -9,10 +9,14 @@ use Echad\Modules\Auth\AuthController;
 use Echad\Modules\Dashboard\DashboardController;
 use Echad\Modules\Docs\DocsController;
 use Echad\Modules\Finance\FinanceController;
+use Echad\Modules\HR\Engagement\AnnouncementsController;
+use Echad\Modules\HR\Engagement\SmtpSettingsController;
 use Echad\Modules\HR\HrController;
 use Echad\Modules\IT\Assets\AssetsController;
+use Echad\Modules\IT\Billing\BillingController;
 use Echad\Modules\IT\CompaniesController;
 use Echad\Modules\IT\Contracts\ContractsController;
+use Echad\Modules\IT\Tickets\TicketsController;
 use Echad\Modules\IT\Vault\VaultController;
 use Echad\Modules\Planning\PlanningController;
 use Echad\Modules\Search\SearchController;
@@ -417,6 +421,146 @@ if ($method === 'POST' && preg_match('#^/api/it/contracts/([^/]+)/generate-finan
 }
 if ($method === 'POST' && preg_match('#^/api/it/contracts/([^/]+)/create-renewal-task$#', $path, $m)) {
     (new ContractsController())->createRenewalTask(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+
+// Pilar de TI — Cobranças, XML & Visão Geral Consolidada
+if ($method === 'GET' && $path === '/api/it/overview') {
+    (new BillingController())->overview(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'GET' && $path === '/api/it/billing') {
+    (new BillingController())->list(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && $path === '/api/it/billing/upload') {
+    (new BillingController())->upload(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && preg_match('#^/api/it/billing/([^/]+)/approve$#', $path, $m)) {
+    (new BillingController())->approve(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'PATCH' && preg_match('#^/api/it/billing/([^/]+)/reject$#', $path, $m)) {
+    (new BillingController())->reject(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'GET' && preg_match('#^/api/it/billing/([^/]+)/download$#', $path, $m)) {
+    (new BillingController())->download(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+
+// Pilar de TI — Chamados (Help Desk / ITSM)
+if ($method === 'GET' && $path === '/api/it/tickets/context') {
+    (new TicketsController())->context(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'GET' && $path === '/api/it/tickets/active-mass-incidents') {
+    (new TicketsController())->activeMassIncidents(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'GET' && $path === '/api/it/tickets/analytics') {
+    (new TicketsController())->analytics(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'GET' && $path === '/api/it/tickets') {
+    (new TicketsController())->list(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && $path === '/api/it/tickets') {
+    (new TicketsController())->create(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && preg_match('#^/api/it/tickets/([^/]+)/link-parent$#', $path, $m)) {
+    (new TicketsController())->linkParent(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'POST' && preg_match('#^/api/it/tickets/([^/]+)/convert-to-task$#', $path, $m)) {
+    (new TicketsController())->convertToTask(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'POST' && preg_match('#^/api/it/tickets/([^/]+)/publish-kb-article$#', $path, $m)) {
+    (new TicketsController())->publishKbArticle(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'GET' && preg_match('#^/api/it/tickets/([^/]+)$#', $path, $m)) {
+    (new TicketsController())->show(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'POST' && preg_match('#^/api/it/tickets/([^/]+)/comments$#', $path, $m)) {
+    (new TicketsController())->addComment(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'PATCH' && preg_match('#^/api/it/tickets/([^/]+)/status$#', $path, $m)) {
+    (new TicketsController())->updateStatus(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'GET' && preg_match('#^/api/it/tickets/([^/]+)/mentionable-users$#', $path, $m)) {
+    (new TicketsController())->mentionableUsers(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'POST' && preg_match('#^/api/it/tickets/([^/]+)/attachments$#', $path, $m)) {
+    (new TicketsController())->uploadAttachment(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+
+// Módulo RH Engajamento & Comunicação Interna
+if ($method === 'GET' && $path === '/api/hr/settings/smtp') {
+    (new SmtpSettingsController())->listSmtp(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && $path === '/api/hr/settings/smtp') {
+    (new SmtpSettingsController())->createSmtp(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'PUT' && preg_match('#^/api/hr/settings/smtp/([^/]+)$#', $path, $m)) {
+    (new SmtpSettingsController())->updateSmtp(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'POST' && preg_match('#^/api/hr/settings/smtp/([^/]+)/test$#', $path, $m)) {
+    (new SmtpSettingsController())->testSmtp(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+
+if ($method === 'GET' && $path === '/api/hr/settings/email-templates') {
+    (new SmtpSettingsController())->listTemplates(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && $path === '/api/hr/settings/email-templates') {
+    (new SmtpSettingsController())->createTemplate(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'PUT' && preg_match('#^/api/hr/settings/email-templates/([^/]+)$#', $path, $m)) {
+    (new SmtpSettingsController())->updateTemplate(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'DELETE' && preg_match('#^/api/hr/settings/email-templates/([^/]+)$#', $path, $m)) {
+    (new SmtpSettingsController())->deleteTemplate(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+
+if ($method === 'POST' && $path === '/api/hr/announcements') {
+    (new AnnouncementsController())->create(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'GET' && $path === '/api/hr/announcements/pending-approval') {
+    (new AnnouncementsController())->pendingApproval(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && preg_match('#^/api/hr/announcements/([^/]+)/approve$#', $path, $m)) {
+    (new AnnouncementsController())->approve(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'POST' && preg_match('#^/api/hr/announcements/([^/]+)/reject$#', $path, $m)) {
+    (new AnnouncementsController())->reject(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'GET' && $path === '/api/hr/announcements/feed') {
+    (new AnnouncementsController())->feed(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && preg_match('#^/api/hr/announcements/([^/]+)/acknowledge$#', $path, $m)) {
+    (new AnnouncementsController())->acknowledge(AuthMiddleware::requireAuth(), $m[1]);
     exit;
 }
 

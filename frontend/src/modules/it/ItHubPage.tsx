@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { FileCode2, FileSpreadsheet, HardDrive, KeyRound } from 'lucide-react';
+import { FileCode2, FileSpreadsheet, HardDrive, KeyRound, LayoutDashboard } from 'lucide-react';
+import { BillingPage } from './BillingPage';
 import { ContractsPage } from './ContractsPage';
 import { InventoryPage } from './InventoryPage';
+import { ItOverviewTab } from './ItOverviewTab';
 import { VaultPage } from './VaultPage';
 
-type ItSubTab = 'cofre' | 'inventario' | 'contratos' | 'cobrancas';
+type ItSubTab = 'resumo' | 'cofre' | 'inventario' | 'contratos' | 'cobrancas';
 
 export function ItHubPage() {
   const [tab, setTab] = useState<ItSubTab>('cofre');
@@ -12,6 +14,16 @@ export function ItHubPage() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap gap-2 bg-slate-900 border border-slate-800 rounded-xl p-2">
+        <button
+          type="button"
+          onClick={() => setTab('resumo')}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium cursor-pointer ${
+            tab === 'resumo' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+          }`}
+        >
+          <LayoutDashboard className="w-4 h-4" />
+          Resumo TI
+        </button>
         <button
           type="button"
           onClick={() => setTab('cofre')}
@@ -54,16 +66,16 @@ export function ItHubPage() {
         </button>
       </div>
 
-      {tab === 'cofre' ? (
+      {tab === 'resumo' ? (
+        <ItOverviewTab />
+      ) : tab === 'cofre' ? (
         <VaultPage />
       ) : tab === 'inventario' ? (
         <InventoryPage />
       ) : tab === 'contratos' ? (
         <ContractsPage />
       ) : (
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-8 text-center text-sm text-slate-400">
-          Submódulo <strong>{tab}</strong> preparado para a próxima etapa do Pilar de TI.
-        </div>
+        <BillingPage />
       )}
     </div>
   );

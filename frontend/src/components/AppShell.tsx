@@ -3,6 +3,7 @@ import {
   LayoutDashboard,
   KanbanSquare,
   FileText,
+  LifeBuoy,
   Users,
   Wallet,
   ChevronLeft,
@@ -23,6 +24,7 @@ export type NavSection =
   | 'rh'
   | 'financeiro'
   | 'ti'
+  | 'chamados'
   | 'configuracoes';
 
 interface AppShellProps {
@@ -42,6 +44,7 @@ const MENU_ITEMS: { id: NavSection; label: string; icon: React.ComponentType<{ c
   { id: 'rh', label: 'RH', icon: Users },
   { id: 'financeiro', label: 'Financeiro', icon: Wallet },
   { id: 'ti', label: 'Tecnologia (TI)', icon: Server },
+  { id: 'chamados', label: 'Chamados (Help Desk)', icon: LifeBuoy },
 ];
 
 export function AppShell({

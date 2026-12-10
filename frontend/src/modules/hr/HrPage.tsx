@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Building2, CalendarCheck, Check, Plus, Trash2, Users, X } from 'lucide-react';
+import { Building2, CalendarCheck, Check, Mail, Megaphone, Plus, Sparkles, Trash2, Users, X } from 'lucide-react';
 import { api } from '../../services/api';
+import { AnnouncementsTab } from './engagement/AnnouncementsTab';
+import { HrAutomationsTab } from './engagement/HrAutomationsTab';
+import { HrCommsSettingsTab } from './engagement/HrCommsSettingsTab';
 
 interface Department {
   id: string;
@@ -38,7 +41,7 @@ interface LeaveItem {
 }
 
 export function HrPage() {
-  const [tab, setTab] = useState<'colaboradores' | 'departamentos' | 'ferias'>('colaboradores');
+  const [tab, setTab] = useState<'colaboradores' | 'departamentos' | 'ferias' | 'comunicados' | 'smtp-layouts' | 'automacoes'>('colaboradores');
   const [departments, setDepartments] = useState<Department[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [workloadMap, setWorkloadMap] = useState<Record<string, WorkloadItem>>({});
@@ -147,6 +150,36 @@ export function HrPage() {
         >
           <CalendarCheck className="w-4 h-4" />
           Férias & Ausências
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('comunicados')}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium cursor-pointer ${
+            tab === 'comunicados' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+          }`}
+        >
+          <Megaphone className="w-4 h-4" />
+          Mural & Comunicados
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('smtp-layouts')}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium cursor-pointer ${
+            tab === 'smtp-layouts' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+          }`}
+        >
+          <Mail className="w-4 h-4" />
+          Estúdio SMTP & Layouts
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('automacoes')}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium cursor-pointer ${
+            tab === 'automacoes' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+          }`}
+        >
+          <Sparkles className="w-4 h-4" />
+          Rotinas Automatizadas
         </button>
       </div>
 
@@ -453,6 +486,9 @@ export function HrPage() {
           </div>
         </div>
       )}
+      {tab === 'comunicados' && <AnnouncementsTab />}
+      {tab === 'smtp-layouts' && <HrCommsSettingsTab />}
+      {tab === 'automacoes' && <HrAutomationsTab />}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { FileText, KanbanSquare, Search, Users, Wallet, X } from 'lucide-react';
+import { FileText, HardDrive, KanbanSquare, KeyRound, Search, Users, Wallet, X } from 'lucide-react';
 import { NavSection } from './AppShell';
 import { api } from '../services/api';
 
@@ -8,6 +8,9 @@ interface SearchResult {
   documents: { id: string; title: string; doc_type: string }[];
   employees: { id: string; full_name: string; role_title: string }[];
   financial_entries: { id: string; description: string; entry_type: string; amount: string | number }[];
+  it_assets?: { id: string; asset_tag: string; manufacturer: string; model: string }[];
+  it_contracts?: { id: string; system_name: string; vendor_name: string }[];
+  it_credentials?: { id: string; system_name: string }[];
 }
 
 interface CommandPaletteProps {
@@ -150,6 +153,57 @@ export function CommandPalette({ open, onClose, onNavigate }: CommandPaletteProp
                 >
                   <Wallet className="w-4 h-4 text-amber-400 shrink-0" />
                   <span className="truncate">{f.description}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {(results.it_assets?.length || 0) > 0 && (
+            <div>
+              <p className="text-[11px] uppercase text-slate-400 font-semibold px-2 mb-1">Ativos de TI</p>
+              {results.it_assets?.map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => go('ti')}
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-slate-800 text-left text-slate-200 cursor-pointer"
+                >
+                  <HardDrive className="w-4 h-4 text-indigo-400 shrink-0" />
+                  <span className="truncate">{a.asset_tag} — {a.manufacturer} {a.model}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {(results.it_contracts?.length || 0) > 0 && (
+            <div>
+              <p className="text-[11px] uppercase text-slate-400 font-semibold px-2 mb-1">Contratos TI</p>
+              {results.it_contracts?.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => go('ti')}
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-slate-800 text-left text-slate-200 cursor-pointer"
+                >
+                  <Wallet className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span className="truncate">{c.system_name} ({c.vendor_name})</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {(results.it_credentials?.length || 0) > 0 && (
+            <div>
+              <p className="text-[11px] uppercase text-slate-400 font-semibold px-2 mb-1">Cofre de Senhas</p>
+              {results.it_credentials?.map((cr) => (
+                <button
+                  key={cr.id}
+                  type="button"
+                  onClick={() => go('ti')}
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-slate-800 text-left text-slate-200 cursor-pointer"
+                >
+                  <KeyRound className="w-4 h-4 text-amber-400 shrink-0" />
+                  <span className="truncate">{cr.system_name}</span>
                 </button>
               ))}
             </div>

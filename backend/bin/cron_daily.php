@@ -40,3 +40,17 @@ $updated = $stmt->rowCount();
 $logLine = sprintf("[%s] cron_daily: %d contrato(s) movido(s) para em_renovacao.\n", date('Y-m-d H:i:s'), $updated);
 echo $logLine;
 file_put_contents(__DIR__ . '/../storage/cron_daily.log', $logLine, FILE_APPEND);
+
+// Encerra automaticamente chamados resolvidos há mais de 48h úteis (~72h corridas) sem contestação
+$closeStmt = $pdo->prepare(
+    "UPDATE it_tickets
+     SET status = 'concluido', closed_at = NOW()
+     WHERE status = 'resolvido'
+       AND resolved_at IS NOT NULL
+       AND resolved_at <= DATE_SUB(NOW(), INTERVAL 72 HOUR)"
+);
+$closeStmt->execute();
+$closedTickets = $closeStmt->rowCount();
+$ticketLog = sprintf("[%s] cron_daily: %d chamado(s) encerrado(s) automaticamente.\n", date('Y-m-d H:i:s'), $closedTickets);
+echo $ticketLog;
+file_put_contents(__DIR__ . '/../storage/cron_daily.log', $ticketLog, FILE_APPEND);

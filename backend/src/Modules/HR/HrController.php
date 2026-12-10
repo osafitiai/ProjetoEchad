@@ -164,8 +164,14 @@ final class HrController
             'status' => $status,
         ]);
 
+        $empId = (string) $stmt->fetchColumn();
+
+        if ($status === 'ativo' && $this->nullable($body['company_id'] ?? null) !== null) {
+            $this->createHrLifecycleTickets($tenantId, (string) $body['company_id'], $empId, $fullName, 'onboarding');
+        }
+
         http_response_code(201);
-        echo json_encode(['ok' => true, 'data' => ['id' => (string) $stmt->fetchColumn()]], JSON_UNESCAPED_UNICODE);
+        echo json_encode(['ok' => true, 'data' => ['id' => $empId]], JSON_UNESCAPED_UNICODE);
     }
 
     public function updateEmployee(array $authUser, string $id): void
@@ -185,6 +191,7 @@ final class HrController
                  status = :status
              WHERE id = :id AND tenant_id = :tenant_id'
         );
+        $status = (string) ($body['status'] ?? 'ativo');
         $stmt->execute([
             'user_id' => $this->nullable($body['user_id'] ?? null),
             'department_id' => $this->nullable($body['department_id'] ?? null),
@@ -192,12 +199,58 @@ final class HrController
             'role_title' => trim((string) ($body['role_title'] ?? '')),
             'email' => trim((string) ($body['email'] ?? '')),
             'hire_date' => $this->nullable($body['hire_date'] ?? null),
-            'status' => (string) ($body['status'] ?? 'ativo'),
+            'status' => $status,
             'id' => $id,
             'tenant_id' => $tenantId,
         ]);
 
+        if ($status === 'desligado') {
+            $cStmt = $this->pdo->prepare('SELECT company_id, full_name FROM employees WHERE id = :id AND tenant_id = :t LIMIT 1');
+            $cStmt->execute(['id' => $id, 't' => $tenantId]);
+            $empRow = $cStmt->fetch();
+            if ($empRow && !empty($empRow['company_id'])) {
+                $this->createHrLifecycleTickets($tenantId, (string) $empRow['company_id'], $id, (string) $empRow['full_name'], 'offboarding');
+            }
+        }
+
         echo json_encode(['ok' => true], JSON_UNESCAPED_UNICODE);
+    }
+
+    private function createHrLifecycleTickets(string $tenantId, string $companyId, string $empId, string $empName, string $type): void
+    {
+        $defs = $type === 'onboarding'
+            ? [
+                ['queue' => 'ti_interno', 'cat' => 'acessos_permissoes', 'prio' => 'P3', 'subj' => "Provisionamento de Contas, E-mail e Acessos ERP — {$empName}"],
+                ['queue' => 'resolve', 'cat' => 'hardware_posto', 'prio' => 'P3', 'subj' => "Preparação e Entrega de Estação de Trabalho — {$empName}"],
+            ]
+            : [
+                ['queue' => 'ti_interno', 'cat' => 'seguranca', 'prio' => 'P1', 'subj' => "Revogação Imediata de Acessos, Senhas e Licenças — {$empName}"],
+                ['queue' => 'resolve', 'cat' => 'hardware_posto', 'prio' => 'P2', 'subj' => "Recolha de Equipamentos e Ativos Vinculados — {$empName}"],
+            ];
+
+        foreach ($defs as $d) {
+            $seq = (int) $this->pdo->query("SELECT COUNT(*) FROM it_tickets WHERE tenant_id = '{$tenantId}'")->fetchColumn() + 1;
+            $code = sprintf('OSA-%s-%04d', date('Y'), $seq);
+            $this->pdo->prepare(
+                "INSERT INTO it_tickets (
+                    ticket_code, tenant_id, company_id, requester_employee_id, assigned_queue,
+                    category, affected_scope, work_impact, priority, status, subject, description,
+                    first_response_due_at, resolution_due_at
+                 ) VALUES (
+                    :code, :t, :c, :emp, :q, :cat, 'individual', 'duvida_solicitacao', :prio, 'aberto', :subj, :subj,
+                    DATE_ADD(NOW(), INTERVAL 1 HOUR), DATE_ADD(NOW(), INTERVAL 8 HOUR)
+                 )"
+            )->execute([
+                'code' => $code,
+                't' => $tenantId,
+                'c' => $companyId,
+                'emp' => $empId,
+                'q' => $d['queue'],
+                'cat' => $d['cat'],
+                'prio' => $d['prio'],
+                'subj' => $d['subj'],
+            ]);
+        }
     }
 
     public function deleteEmployee(array $authUser, string $id): void
@@ -277,8 +330,14 @@ final class HrController
             'notes' => $this->nullable($body['notes'] ?? null),
         ]);
 
+        $empId = (string) $stmt->fetchColumn();
+
+        if ($status === 'ativo' && $this->nullable($body['company_id'] ?? null) !== null) {
+            $this->createHrLifecycleTickets($tenantId, (string) $body['company_id'], $empId, $fullName, 'onboarding');
+        }
+
         http_response_code(201);
-        echo json_encode(['ok' => true, 'data' => ['id' => (string) $stmt->fetchColumn()]], JSON_UNESCAPED_UNICODE);
+        echo json_encode(['ok' => true, 'data' => ['id' => $empId]], JSON_UNESCAPED_UNICODE);
     }
 
     public function updateLeaveStatus(array $authUser, string $id): void

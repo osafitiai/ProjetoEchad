@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, FileText, KanbanSquare, Users, Wallet } from 'lucide-react';
+import { ArrowRight, FileText, KanbanSquare, Server, Users, Wallet } from 'lucide-react';
 import { NavSection } from '../components/AppShell';
+import { ItOverviewTab } from '../modules/it/ItOverviewTab';
 import { api } from '../services/api';
 
 interface DashboardSummary {
@@ -127,6 +128,24 @@ export function DashboardPage({ onNavigate }: { onNavigate: (s: NavSection) => v
             })}
           </p>
         </button>
+      </div>
+
+      {/* Pilar de TI */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-slate-100 flex items-center gap-2">
+            <Server className="w-4 h-4 text-indigo-400" />
+            Pilar de TI
+          </h3>
+          <button
+            type="button"
+            onClick={() => onNavigate('ti')}
+            className="text-xs text-indigo-400 hover:text-indigo-300 cursor-pointer"
+          >
+            Abrir Tecnologia (TI) →
+          </button>
+        </div>
+        <ItOverviewTab />
       </div>
 
       {/* Próximas 5 entregas críticas */}
