@@ -9,6 +9,7 @@ import { DocsCanvasPage } from './modules/docs/DocsCanvasPage';
 import { HrPage } from './modules/hr/HrPage';
 import { FinancePage } from './modules/finance/FinancePage';
 import { ItHubPage } from './modules/it/ItHubPage';
+import { FacilitiesHubPage } from './modules/facilities/FacilitiesHubPage';
 import { TicketsPage } from './modules/it/tickets/TicketsPage';
 import { AdminUsersPage } from './pages/AdminUsersPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -77,6 +78,8 @@ function AuthenticatedApp() {
         <FinancePage />
       ) : activeSection === 'ti' ? (
         <ItHubPage />
+      ) : activeSection === 'facilities' ? (
+        <FacilitiesHubPage />
       ) : activeSection === 'chamados' ? (
         <TicketsPage />
       ) : (

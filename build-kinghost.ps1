@@ -52,6 +52,7 @@ $storageDirs = @(
     "$apiDir/storage/uploads",
     "$apiDir/storage/private",
     "$apiDir/storage/private/it_billing",
+    "$apiDir/storage/private/it_tickets",
     "$apiDir/storage/logs",
     "$apiDir/storage/ratelimit"
 )

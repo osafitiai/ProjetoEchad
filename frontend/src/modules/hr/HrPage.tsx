@@ -2,8 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { Building2, CalendarCheck, Check, Mail, Megaphone, Plus, Sparkles, Trash2, Users, X } from 'lucide-react';
 import { api } from '../../services/api';
 import { AnnouncementsTab } from './engagement/AnnouncementsTab';
+import { FeedbackTab } from './engagement/FeedbackTab';
+import { GoalsTab } from './engagement/GoalsTab';
 import { HrAutomationsTab } from './engagement/HrAutomationsTab';
 import { HrCommsSettingsTab } from './engagement/HrCommsSettingsTab';
+import { HrEngagementAnalyticsTab } from './engagement/HrEngagementAnalyticsTab';
 
 interface Department {
   id: string;
@@ -41,7 +44,7 @@ interface LeaveItem {
 }
 
 export function HrPage() {
-  const [tab, setTab] = useState<'colaboradores' | 'departamentos' | 'ferias' | 'comunicados' | 'smtp-layouts' | 'automacoes'>('colaboradores');
+  const [tab, setTab] = useState<'colaboradores' | 'departamentos' | 'ferias' | 'comunicados' | 'feedbacks' | 'metas' | 'indicadores' | 'smtp-layouts' | 'automacoes'>('colaboradores');
   const [departments, setDepartments] = useState<Department[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [workloadMap, setWorkloadMap] = useState<Record<string, WorkloadItem>>({});
@@ -160,6 +163,34 @@ export function HrPage() {
         >
           <Megaphone className="w-4 h-4" />
           Mural & Comunicados
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('feedbacks')}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium cursor-pointer ${
+            tab === 'feedbacks' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+          }`}
+        >
+          <Users className="w-4 h-4" />
+          Feedbacks
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('metas')}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium cursor-pointer ${
+            tab === 'metas' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+          }`}
+        >
+          Metas & OKRs
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('indicadores')}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium cursor-pointer ${
+            tab === 'indicadores' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+          }`}
+        >
+          Indicadores RH
         </button>
         <button
           type="button"
@@ -487,6 +518,9 @@ export function HrPage() {
         </div>
       )}
       {tab === 'comunicados' && <AnnouncementsTab />}
+      {tab === 'feedbacks' && <FeedbackTab />}
+      {tab === 'metas' && <GoalsTab />}
+      {tab === 'indicadores' && <HrEngagementAnalyticsTab />}
       {tab === 'smtp-layouts' && <HrCommsSettingsTab />}
       {tab === 'automacoes' && <HrAutomationsTab />}
     </div>

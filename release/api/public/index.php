@@ -9,6 +9,10 @@ use Echad\Modules\Auth\AuthController;
 use Echad\Modules\Dashboard\DashboardController;
 use Echad\Modules\Docs\DocsController;
 use Echad\Modules\Finance\FinanceController;
+use Echad\Modules\HR\Engagement\AnnouncementsController;
+use Echad\Modules\HR\Engagement\SmtpSettingsController;
+use Echad\Modules\HR\Feedback\FeedbackController;
+use Echad\Modules\HR\Goals\GoalsController;
 use Echad\Modules\HR\HrController;
 use Echad\Modules\IT\Assets\AssetsController;
 use Echad\Modules\IT\Billing\BillingController;
@@ -499,6 +503,134 @@ if ($method === 'GET' && preg_match('#^/api/it/tickets/([^/]+)/mentionable-users
 }
 if ($method === 'POST' && preg_match('#^/api/it/tickets/([^/]+)/attachments$#', $path, $m)) {
     (new TicketsController())->uploadAttachment(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+
+// Módulo RH Engajamento & Comunicação Interna
+if ($method === 'GET' && $path === '/api/hr/settings/smtp') {
+    (new SmtpSettingsController())->listSmtp(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && $path === '/api/hr/settings/smtp') {
+    (new SmtpSettingsController())->createSmtp(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'PUT' && preg_match('#^/api/hr/settings/smtp/([^/]+)$#', $path, $m)) {
+    (new SmtpSettingsController())->updateSmtp(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'POST' && preg_match('#^/api/hr/settings/smtp/([^/]+)/test$#', $path, $m)) {
+    (new SmtpSettingsController())->testSmtp(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+
+if ($method === 'GET' && $path === '/api/hr/settings/email-templates') {
+    (new SmtpSettingsController())->listTemplates(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && $path === '/api/hr/settings/email-templates') {
+    (new SmtpSettingsController())->createTemplate(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'PUT' && preg_match('#^/api/hr/settings/email-templates/([^/]+)$#', $path, $m)) {
+    (new SmtpSettingsController())->updateTemplate(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'DELETE' && preg_match('#^/api/hr/settings/email-templates/([^/]+)$#', $path, $m)) {
+    (new SmtpSettingsController())->deleteTemplate(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+
+if ($method === 'POST' && $path === '/api/hr/announcements') {
+    (new AnnouncementsController())->create(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'GET' && $path === '/api/hr/announcements/pending-approval') {
+    (new AnnouncementsController())->pendingApproval(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && preg_match('#^/api/hr/announcements/([^/]+)/approve$#', $path, $m)) {
+    (new AnnouncementsController())->approve(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'POST' && preg_match('#^/api/hr/announcements/([^/]+)/reject$#', $path, $m)) {
+    (new AnnouncementsController())->reject(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'GET' && $path === '/api/hr/announcements/feed') {
+    (new AnnouncementsController())->feed(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && preg_match('#^/api/hr/announcements/([^/]+)/acknowledge$#', $path, $m)) {
+    (new AnnouncementsController())->acknowledge(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+
+// Módulo RH Feedback Hierárquico
+if ($method === 'GET' && $path === '/api/hr/feedbacks/eligible-recipients') {
+    (new FeedbackController())->eligibleRecipients(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'GET' && $path === '/api/hr/feedbacks') {
+    (new FeedbackController())->list(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && $path === '/api/hr/feedbacks') {
+    (new FeedbackController())->create(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && preg_match('#^/api/hr/feedbacks/([^/]+)/reply$#', $path, $m)) {
+    (new FeedbackController())->reply(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'GET' && $path === '/api/hr/feedback-requests') {
+    (new FeedbackController())->listRequests(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && $path === '/api/hr/feedback-requests') {
+    (new FeedbackController())->createRequest(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'GET' && $path === '/api/hr/settings/cultural-values') {
+    (new FeedbackController())->listCulturalValues(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && $path === '/api/hr/settings/cultural-values') {
+    (new FeedbackController())->createCulturalValue(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'PUT' && preg_match('#^/api/hr/settings/cultural-values/([^/]+)$#', $path, $m)) {
+    (new FeedbackController())->updateCulturalValue(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+
+// Módulo RH Metas & OKRs + Analytics Executivo
+if ($method === 'GET' && $path === '/api/hr/goal-cycles') {
+    (new GoalsController())->listCycles(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && $path === '/api/hr/goal-cycles') {
+    (new GoalsController())->createCycle(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'PUT' && preg_match('#^/api/hr/goal-cycles/([^/]+)$#', $path, $m)) {
+    (new GoalsController())->updateCycle(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'GET' && $path === '/api/hr/goals') {
+    (new GoalsController())->listGoals(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && $path === '/api/hr/goals') {
+    (new GoalsController())->createGoal(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && preg_match('#^/api/hr/key-results/([^/]+)/checkin$#', $path, $m)) {
+    (new GoalsController())->checkin(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'GET' && $path === '/api/hr/engagement-analytics') {
+    (new GoalsController())->engagementAnalytics(AuthMiddleware::requireAuth());
     exit;
 }
 

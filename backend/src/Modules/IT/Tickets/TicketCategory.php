@@ -14,4 +14,10 @@ enum TicketCategory: string
     case TELEFONIA_IMPRESSAO = 'telefonia_impressao';
     case SEGURANCA = 'seguranca';
     case OUTROS = 'outros';
+    case CLIMATIZACAO = 'climatizacao';
+    case ELETRICA_HIDRAULICA = 'eletrica_hidraulica';
+    case MANUTENCAO_CIVIL_MOBILIARIO = 'manutencao_civil_mobiliario';
+    case LIMPEZA_COPA = 'limpeza_copa';
+    case SEGURANCA_ACESSO = 'seguranca_acesso';
+    case ESTACIONAMENTO_ESPACOS = 'estacionamento_espacos';
 }

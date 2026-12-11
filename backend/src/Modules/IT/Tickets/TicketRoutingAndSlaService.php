@@ -14,6 +14,12 @@ final class TicketRoutingAndSlaService
             TicketCategory::HARDWARE_POSTO,
             TicketCategory::REDE_INTERNET,
             TicketCategory::TELEFONIA_IMPRESSAO => TicketQueue::RESOLVE,
+            TicketCategory::CLIMATIZACAO,
+            TicketCategory::ELETRICA_HIDRAULICA,
+            TicketCategory::MANUTENCAO_CIVIL_MOBILIARIO,
+            TicketCategory::LIMPEZA_COPA,
+            TicketCategory::SEGURANCA_ACESSO,
+            TicketCategory::ESTACIONAMENTO_ESPACOS => TicketQueue::FACILITIES,
             default => TicketQueue::TI_INTERNO,
         };
     }

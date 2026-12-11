@@ -67,4 +67,53 @@ final class CompaniesController
         http_response_code(201);
         echo json_encode(['ok' => true, 'data' => $stmt->fetch()], JSON_UNESCAPED_UNICODE);
     }
+
+    public function offboard(array $authUser, string $companyId): void
+    {
+        $role = strtoupper((string) ($authUser['role'] ?? ''));
+        if (!in_array($role, ['ADMIN', 'ADMIN_TI'], true)) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Acesso restrito a ADMIN ou ADMIN_TI.'], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        $tenantId = (string) ($authUser['tenant_id'] ?? '');
+        $this->pdo->beginTransaction();
+        try {
+            // 1. Inativa a empresa preservando histórico
+            $this->pdo->prepare('UPDATE companies SET active = 0 WHERE id = :id AND tenant_id = :t')
+                ->execute(['id' => $companyId, 't' => $tenantId]);
+
+            // 2. Remove vínculos multiempresa ativos
+            $this->pdo->prepare('DELETE FROM employee_companies WHERE company_id = :cid AND tenant_id = :t')
+                ->execute(['cid' => $companyId, 't' => $tenantId]);
+
+            // 3. Inativa usuários exclusivos e marca colaboradores como desligados
+            $this->pdo->prepare(
+                'UPDATE users u
+                 INNER JOIN employees e ON e.user_id = u.id AND e.tenant_id = u.tenant_id
+                 SET u.active = 0
+                 WHERE e.company_id = :cid AND e.tenant_id = :t'
+            )->execute(['cid' => $companyId, 't' => $tenantId]);
+
+            $this->pdo->prepare(
+                "UPDATE employees SET status = 'desligado' WHERE company_id = :cid AND tenant_id = :t"
+            )->execute(['cid' => $companyId, 't' => $tenantId]);
+
+            // 4. Cancela contratos recorrentes e desativa automações de RH da empresa
+            $this->pdo->prepare(
+                "UPDATE it_contracts SET status = 'cancelado' WHERE company_id = :cid AND tenant_id = :t"
+            )->execute(['cid' => $companyId, 't' => $tenantId]);
+
+            $this->pdo->prepare(
+                'UPDATE hr_automation_rules SET active = 0 WHERE company_id = :cid AND tenant_id = :t'
+            )->execute(['cid' => $companyId, 't' => $tenantId]);
+
+            $this->pdo->commit();
+            echo json_encode(['ok' => true, 'message' => 'Empresa desligada com segurança.'], JSON_UNESCAPED_UNICODE);
+        } catch (\Throwable $e) {
+            $this->pdo->rollBack();
+            throw $e;
+        }
+    }
 }

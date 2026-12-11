@@ -8,4 +8,5 @@ enum TicketQueue: string
 {
     case TI_INTERNO = 'ti_interno';
     case RESOLVE = 'resolve';
+    case FACILITIES = 'facilities';
 }

@@ -24,6 +24,10 @@ Acesse o **phpMyAdmin** pelo painel da KingHost, selecione o banco `echad_prod` 
 5. `migrations/0004_it_assets_inventory.sql`
 6. `migrations/0005_it_contracts_and_recurrences.sql`
 7. `migrations/0006_it_billing_automation.sql`
+8. `migrations/0007_it_helpdesk_core.sql`
+9. `migrations/0008_hr_engagement_and_comms.sql`
+10. `migrations/0009_hr_hierarchical_feedbacks.sql`
+11. `migrations/0010_hr_flexible_goals_and_analytics.sql`
 
 > **Importante:** Nunca envie a pasta `_database_deploy/` para o diretório público `www/` do servidor.
 
@@ -39,6 +43,7 @@ Acesse o **phpMyAdmin** pelo painel da KingHost, selecione o banco `echad_prod` 
    - `openssl`
    - `imap` *(obrigatória para captura automática de boletos/XML por e-mail)*
    - `xml` *(obrigatória para parser de NFe/NFSe)*
+   - `fileinfo` *(obrigatória para validação real de MIME type em uploads)*
 
 ---
 
@@ -78,3 +83,22 @@ No painel da KingHost, acesse **Tarefas Agendadas (Cron)** e cadastre os dois jo
      ```bash
      php -q /home/SEU_USUARIO/www/api/bin/cron_it_billing.php
      ```
+
+3. **Automações de RH (a cada 15 minutos) — Comunicados, Aniversariantes e Notificações:**
+   - Expressão: `*/15 * * * *`
+   - Comando:
+     ```bash
+     php -q /home/SEU_USUARIO/www/api/bin/cron_hr_automations.php
+     ```
+
+---
+
+## 6. Testes de Fumaça (Smoke Tests Pós-Deploy)
+
+1. **Saúde da API & Banco:** acessar `https://seu-dominio.com.br/api/health` e confirmar `"connected": true`.
+2. **Login & Busca Global (`Ctrl+K`):** autenticar no frontend, pressionar `Ctrl+K` e buscar por um item.
+3. **Planejamento:** criar uma tarefa rápida e mover no Kanban.
+4. **Docs & Canvas:** criar um documento e testar o auto-save.
+5. **Financeiro:** verificar o painel Orçado vs. Realizado.
+6. **Tecnologia (TI) & Chamados:** abrir o Cofre de Senhas, cadastrar um ativo no Inventário e abrir um chamado de teste.
+7. **RH Engajamento:** publicar um comunicado, testar o envio de feedback hierárquico e criar uma meta em Metas & OKRs.

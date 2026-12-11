@@ -8,9 +8,12 @@ use Echad\Modules\Admin\AdminUsersController;
 use Echad\Modules\Auth\AuthController;
 use Echad\Modules\Dashboard\DashboardController;
 use Echad\Modules\Docs\DocsController;
+use Echad\Modules\Facilities\Hard\HardFacilitiesController;
 use Echad\Modules\Finance\FinanceController;
 use Echad\Modules\HR\Engagement\AnnouncementsController;
 use Echad\Modules\HR\Engagement\SmtpSettingsController;
+use Echad\Modules\HR\Feedback\FeedbackController;
+use Echad\Modules\HR\Goals\GoalsController;
 use Echad\Modules\HR\HrController;
 use Echad\Modules\IT\Assets\AssetsController;
 use Echad\Modules\IT\Billing\BillingController;
@@ -334,6 +337,10 @@ if ($method === 'POST' && $path === '/api/companies') {
     (new CompaniesController())->create(AuthMiddleware::requireAuth());
     exit;
 }
+if ($method === 'POST' && preg_match('#^/api/admin/companies/([^/]+)/offboard$#', $path, $m)) {
+    (new CompaniesController())->offboard(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
 
 if ($method === 'GET' && $path === '/api/it/credentials') {
     (new VaultController())->list(AuthMiddleware::requireAuth());
@@ -561,6 +568,116 @@ if ($method === 'GET' && $path === '/api/hr/announcements/feed') {
 }
 if ($method === 'POST' && preg_match('#^/api/hr/announcements/([^/]+)/acknowledge$#', $path, $m)) {
     (new AnnouncementsController())->acknowledge(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+
+// Módulo RH Feedback Hierárquico
+if ($method === 'GET' && $path === '/api/hr/feedbacks/eligible-recipients') {
+    (new FeedbackController())->eligibleRecipients(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'GET' && $path === '/api/hr/feedbacks') {
+    (new FeedbackController())->list(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && $path === '/api/hr/feedbacks') {
+    (new FeedbackController())->create(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && preg_match('#^/api/hr/feedbacks/([^/]+)/reply$#', $path, $m)) {
+    (new FeedbackController())->reply(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'GET' && $path === '/api/hr/feedback-requests') {
+    (new FeedbackController())->listRequests(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && $path === '/api/hr/feedback-requests') {
+    (new FeedbackController())->createRequest(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'GET' && $path === '/api/hr/settings/cultural-values') {
+    (new FeedbackController())->listCulturalValues(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && $path === '/api/hr/settings/cultural-values') {
+    (new FeedbackController())->createCulturalValue(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'PUT' && preg_match('#^/api/hr/settings/cultural-values/([^/]+)$#', $path, $m)) {
+    (new FeedbackController())->updateCulturalValue(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+
+// Módulo RH Metas & OKRs + Analytics Executivo
+if ($method === 'GET' && $path === '/api/hr/goal-cycles') {
+    (new GoalsController())->listCycles(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && $path === '/api/hr/goal-cycles') {
+    (new GoalsController())->createCycle(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'PUT' && preg_match('#^/api/hr/goal-cycles/([^/]+)$#', $path, $m)) {
+    (new GoalsController())->updateCycle(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'GET' && $path === '/api/hr/goals') {
+    (new GoalsController())->listGoals(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && $path === '/api/hr/goals') {
+    (new GoalsController())->createGoal(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && preg_match('#^/api/hr/key-results/([^/]+)/checkin$#', $path, $m)) {
+    (new GoalsController())->checkin(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'GET' && $path === '/api/hr/engagement-analytics') {
+    (new GoalsController())->engagementAnalytics(AuthMiddleware::requireAuth());
+    exit;
+}
+
+// Módulo Facilities — Hard Facilities & Conformidade Legal
+if ($method === 'GET' && $path === '/api/facilities/locations') {
+    (new HardFacilitiesController())->listLocations(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && $path === '/api/facilities/locations') {
+    (new HardFacilitiesController())->createLocation(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'PUT' && preg_match('#^/api/facilities/locations/([^/]+)$#', $path, $m)) {
+    (new HardFacilitiesController())->updateLocation(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'GET' && $path === '/api/facilities/hard/summary') {
+    (new HardFacilitiesController())->summary(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'GET' && $path === '/api/facilities/hard/assets') {
+    (new HardFacilitiesController())->listAssets(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && $path === '/api/facilities/hard/assets') {
+    (new HardFacilitiesController())->createAsset(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'PUT' && preg_match('#^/api/facilities/hard/assets/([^/]+)$#', $path, $m)) {
+    (new HardFacilitiesController())->updateAsset(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'POST' && preg_match('#^/api/facilities/hard/assets/([^/]+)/maintenance$#', $path, $m)) {
+    (new HardFacilitiesController())->recordMaintenance(AuthMiddleware::requireAuth(), $m[1]);
+    exit;
+}
+if ($method === 'GET' && $path === '/api/facilities/compliance') {
+    (new HardFacilitiesController())->listCompliance(AuthMiddleware::requireAuth());
+    exit;
+}
+if ($method === 'POST' && $path === '/api/facilities/compliance') {
+    (new HardFacilitiesController())->createCompliance(AuthMiddleware::requireAuth());
     exit;
 }
 

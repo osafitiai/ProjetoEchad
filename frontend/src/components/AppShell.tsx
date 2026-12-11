@@ -12,6 +12,7 @@ import {
   Search,
   Server,
   Settings,
+  Wrench,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useCompany } from '../contexts/CompanyContext';
@@ -24,6 +25,7 @@ export type NavSection =
   | 'rh'
   | 'financeiro'
   | 'ti'
+  | 'facilities'
   | 'chamados'
   | 'configuracoes';
 
@@ -44,6 +46,7 @@ const MENU_ITEMS: { id: NavSection; label: string; icon: React.ComponentType<{ c
   { id: 'rh', label: 'RH', icon: Users },
   { id: 'financeiro', label: 'Financeiro', icon: Wallet },
   { id: 'ti', label: 'Tecnologia (TI)', icon: Server },
+  { id: 'facilities', label: 'Facilities', icon: Wrench },
   { id: 'chamados', label: 'Chamados (Help Desk)', icon: LifeBuoy },
 ];
 

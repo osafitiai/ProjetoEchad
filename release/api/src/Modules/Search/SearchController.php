@@ -34,6 +34,7 @@ final class SearchController
                     'it_contracts' => [],
                     'it_credentials' => [],
                     'it_tickets' => [],
+                    'hr_announcements' => [],
                 ],
             ], JSON_UNESCAPED_UNICODE);
             return;
@@ -131,6 +132,15 @@ final class SearchController
         );
         $ticketStmt->execute($ticketParams);
 
+        $annStmt = $this->pdo->prepare(
+            "SELECT id, title, origin_scope
+             FROM hr_announcements
+             WHERE tenant_id = :tenant_id AND status = 'publicado' AND title LIKE :q
+             ORDER BY published_at DESC
+             LIMIT 5"
+        );
+        $annStmt->execute(['tenant_id' => $tenantId, 'q' => $like]);
+
         echo json_encode([
             'ok' => true,
             'data' => [
@@ -142,6 +152,7 @@ final class SearchController
                 'it_contracts' => $contractStmt->fetchAll(),
                 'it_credentials' => $credStmt->fetchAll(),
                 'it_tickets' => $ticketStmt->fetchAll(),
+                'hr_announcements' => $annStmt->fetchAll(),
             ],
         ], JSON_UNESCAPED_UNICODE);
     }

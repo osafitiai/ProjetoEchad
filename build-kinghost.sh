@@ -39,6 +39,7 @@ for dir in \
   "$API_DIR/storage/uploads" \
   "$API_DIR/storage/private" \
   "$API_DIR/storage/private/it_billing" \
+  "$API_DIR/storage/private/it_tickets" \
   "$API_DIR/storage/logs" \
   "$API_DIR/storage/ratelimit"; do
   mkdir -p "$dir"
